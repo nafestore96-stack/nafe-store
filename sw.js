@@ -1,7 +1,19 @@
-const CACHE='nafe-store-v3';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
-self.addEventListener('fetch',e=>{const r=e.request;
- if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
- e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(res=>{const c=res.clone();caches.open(CACHE).then(k=>k.put(r,c)).catch(()=>{});return res;}).catch(()=>caches.match('./index.html'))));});
+// Self-destructing service worker: the old catalogue moved to /store/.
+self.addEventListener('install', function () { self.skipWaiting(); });
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil((async function () {
+    try { await self.clients.claim(); } catch (e) {}
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+    } catch (e) {}
+    try { await self.registration.unregister(); } catch (e) {}
+    try {
+      const list = await self.clients.matchAll({ type: 'window' });
+      list.forEach(function (c) { c.navigate('https://nafestore96-stack.github.io/store/'); });
+    } catch (e) {}
+  })());
+});
+
+self.addEventListener('fetch', function () { /* network only: no cached responses */ });
